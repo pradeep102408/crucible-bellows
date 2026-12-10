@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crucible Bellows — 5 Levels</title>
+<style>
+:root{color-scheme:dark;--bg:#111820;--panel:#1b2732;--line:#344655;--gold:#ffb347;--hot:#ff6038;--mint:#68e0b5;--muted:#a9bac8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#263847,#10161d 65%);font-family:system-ui,Arial,sans-serif;color:#f4f7fa;min-height:100vh;padding:14px}
+main{max-width:920px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:clamp(23px,4vw,34px);margin:0;color:#ffd08a}.sub{color:var(--muted);font-size:13px;margin-top:3px}
+.panel{background:linear-gradient(145deg,#202e39,#17222c);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 8px 24px #0005}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.stat{background:#101a22;border:1px solid #30414e;border-radius:11px;padding:9px;text-align:center}.stat small{display:block;color:var(--muted);font-size:11px}.stat strong{font-size:19px}
+#scene{width:100%;height:auto;display:block;border-radius:12px;background:#101820;border:1px solid #3c4c57;touch-action:manipulation}
+.controls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+button{border:1px solid #516474;background:#2b3c49;color:#fff;border-radius:11px;padding:12px 8px;font-weight:700;font-size:14px;cursor:pointer;min-height:48px}
+button:active{transform:translateY(1px)}button:disabled{opacity:.4;cursor:not-allowed}
+.primary{background:linear-gradient(135deg,#c65c2e,#963a28);border-color:#e8844d}.green{background:linear-gradient(135deg,#167b68,#125748);border-color:#4cc5a3}.gold{background:linear-gradient(135deg,#9a681e,#704a16);border-color:#d8a64c}
+#message{min-height:44px;color:#ffe0a9;font-weight:600;display:flex;align-items:center}
+.levels{display:flex;gap:6px;flex-wrap:wrap}.level{padding:7px 11px;border-radius:20px;background:#111b23;border:1px solid #344655;color:#b7c7d3;font-size:12px}.level.active{background:#6d431e;color:#fff0d0;border-color:#e5a34a}.level.done{background:#164b40;color:#c8ffeb;border-color:#3aaf91}
+.help{color:var(--muted);font-size:13px;line-height:1.5}.help b{color:#fff}
+@media(max-width:560px){body{padding:9px}.stats{grid-template-columns:repeat(2,1fr)}.controls{grid-template-columns:repeat(2,1fr)}button{font-size:13px}.panel{padding:11px}}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><div><h1>🔥 Crucible Bellows</h1><div class="sub">Foundry smelting halls • 5 playable levels</div></div><div class="levels" id="levelPills"></div></div>
+ <section class="panel">
+  <div class="stats">
+   <div class="stat"><small>LEVEL</small><strong id="levelNum">1 / 5</strong></div>
+   <div class="stat"><small>AIR PRESSURE</small><strong id="pressure">0</strong></div>
+   <div class="stat"><small>ACTIONS</small><strong id="actions">0 / 5</strong></div>
+   <div class="stat"><small>GRAVITY</small><strong id="gravity">↓ Down</strong></div>
+  </div>
+ </section>
+ <section class="panel">
+  <canvas id="scene" width="860" height="420" aria-label="Foundry game scene"></canvas>
+  <div class="controls">
+   <button class="gold" id="compress">💨 Compress Air</button>
+   <button class="green" id="valve">🔓 Open Valve</button>
+   <button class="primary" id="fire">🔥 Fire Bellows</button>
+   <button id="restart">↻ Restart Level</button>
+  </div>
+  <div id="message" role="status">Compress air, open the valve, then fire the bellows to heat every linked hearth.</div>
+ </section>
+ <section class="panel help">
+  <b>How to play:</b> Compress Air adds pressure. Open Valve, then Fire Bellows to send heat through the linked hearths. Hearths cool after every action, so keep them above their target temperature. Every fifth action rotates gravity and moves the cooling slag. If slag reaches a hearth, it loses extra heat. Reach the target on <b>all</b> hearths to clear the level.
+  <br><b>Tip:</b> You can close the valve any time. Bellows use 1 pressure per firing; extra pressure makes the blast stronger.
+ </section>
+</main>
+<script>
+(() => {
+ const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
+ const $=id=>document.getElementById(id);
+ const levelDefs=[
+  {name:'Warm-up Furnace',target:55,hearths:[{x:230,y:220,heat:22},{x:630,y:220,heat:18}],slag:[],cool:2,blast:24,limit:18},
+  {name:'Twin Feed Hall',target:65,hearths:[{x:180,y:220,heat:20},{x:430,y:220,heat:16},{x:680,y:220,heat:20}],slag:[1],cool:3,blast:25,limit:22},
+  {name:'Crosswind Foundry',target:72,hearths:[{x:180,y:135,heat:20},{x:430,y:285,heat:18},{x:680,y:135,heat:20}],slag:[0,2],cool:3,blast:28,limit:26},
+  {name:'Crust Breaker',target:78,hearths:[{x:150,y:220,heat:25},{x:335,y:125,heat:18},{x:525,y:295,heat:18},{x:710,y:220,heat:25}],slag:[1,2],cool:4,blast:29,limit:30},
+  {name:'Master Smelter',target:85,hearths:[{x:140,y:135,heat:20},{x:330,y:285,heat:18},{x:530,y:135,heat:18},{x:720,y:285,heat:20}],slag:[0,2],cool:4,blast:32,limit:34}
+ ];
+ let level=0,pressure=0,actions=0,valveOpen=false,gravity=0,hearths=[],slag=[],won=false,lost=false,completed=[];
+ const gravityNames=['↓ Down','← Left','↑ Up','→ Right'];
+ function setup(){
+  const d=levelDefs[level];pressure=0;actions=0;valveOpen=false;gravity=0;won=false;lost=false;
+  hearths=d.hearths.map((h,i)=>({...h,id:i,heat:h.heat}));
+  slag=d.slag.map(i=>({x:hearths[i].x,y:hearths[i].y-65,step:0}));
+  $('message').textContent='Level '+(level+1)+': '+d.name+'. Heat all hearths to '+d.target+'°.';
+  update();draw();
+ }
+ function update(){
+  $('levelNum').textContent=(level+1)+' / 5';$('pressure').textContent=pressure;
+  $('actions').textContent=(actions%5)+' / 5';$('gravity').textContent=gravityNames[gravity];
+  $('valve').textContent=valveOpen?'🔒 Close Valve':'🔓 Open Valve';
+  $('compress').disabled=won||lost||pressure>=5;$('valve').disabled=won||lost;
+  $('fire').disabled=won||lost||!valveOpen||pressure<1;
+  $('levelPills').innerHTML=levelDefs.map((d,i)=>`<span class="level ${i===level?'active':''} ${completed.includes(i)?'done':''}">Level ${i+1}${completed.includes(i)?' ✓':''}</span>`).join('');
+ }
+ function act(){
+  actions++;
+  // Hearths steadily cool after each meaningful action.
+  hearths.forEach(h=>h.heat=Math.max(0,h.heat-levelDefs[level].cool));
+  if(actions%5===0){
+   gravity=(gravity+1)%4;
+   slag.forEach(s=>{
+    if(gravity===0)s.y+=48; if(gravity===1)s.x-=48;
+    if(gravity===2)s.y-=48; if(gravity===3)s.x+=48;
+    s.x=Math.max(55,Math.min(805,s.x));s.y=Math.max(55,Math.min(365,s.y));
+    const hit=hearths.find(h=>Math.hypot(h.x-s.x,h.y-s.y)<70);
+    if(hit)hit.heat=Math.max(0,hit.heat-12);
+   });
+   $('message').textContent='Gravity shifted '+gravityNames[gravity]+'. Cooling slag has moved!';
+  }
+  check();update();draw();
+ }
+ function check(){
+  const d=levelDefs[level];
+  if(hearths.every(h=>h.heat>=d.target)){
+   won=true;completed.push(level);$('message').textContent=level===4?'🏆 You mastered the foundry! All 5 levels complete.':'✓ Level cleared! All hearths reached '+d.target+'°.';
+   $('fire').disabled=true;
+   if(level<4){$('message').textContent+=' Press Next Level to continue.';$('next').style.display='block';}
+   else $('next').style.display='none';
+  } else if(actions>=d.limit){
+   lost=true;$('message').textContent='The forge cooled down. Restart the level and manage your pressure and firing timing.';
+  }
+ }
+ $('compress').addEventListener('click',()=>{if(won||lost||pressure>=5)return;pressure++;act();if(!won&&!lost)$('message').textContent='Air compressed. Pressure is '+pressure+'.';});
+ $('valve').addEventListener('click',()=>{if(won||lost)return;valveOpen=!valveOpen;act();if(!won&&!lost)$('message').textContent=valveOpen?'Valve open. Fire the bellows when ready.':'Valve closed. You can build more pressure.';});
+ $('fire').addEventListener('click',()=>{
+  if(won||lost||!valveOpen||pressure<1)return;
+  const d=levelDefs[level],power=d.blast+Math.max(0,pressure-1)*7;
+  hearths.forEach(h=>h.heat=Math.min(100,h.heat+power));
+  pressure=Math.max(0,pressure-1);act();
+  if(!won&&!lost)$('message').textContent='Bellows fired! Each linked hearth gained heat.';
+ });
+ $('restart').addEventListener('click',()=>{$('next').style.display='none';setup();});
+ const next=document.createElement('button');next.id='next';next.className='green';next.textContent='Next Level →';next.style.display='none';next.style.marginTop='8px';next.style.width='100%';
+ $('message').parentNode.appendChild(next);
+ next.addEventListener('click',()=>{if(level<4){level++;setup();next.style.display='none';}});
+ function draw(){
+  const d=levelDefs[level];ctx.clearRect(0,0,860,420);
+  const bg=ctx.createLinearGradient(0,0,0,420);bg.addColorStop(0,'#1b2b36');bg.addColorStop(1,'#10171e');ctx.fillStyle=bg;ctx.fillRect(0,0,860,420);
+  // Foundry floor and pipes
+  ctx.strokeStyle='#40515b';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(65,350);ctx.lineTo(795,350);ctx.stroke();
+  ctx.strokeStyle='#526b78';ctx.lineWidth=12;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(80,70);ctx.lineTo(80,45);ctx.lineTo(780,45);ctx.lineTo(780,70);ctx.stroke();
+  ctx.strokeStyle='#b36c3d';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(80,45);ctx.lineTo(780,45);ctx.stroke();
+  hearths.forEach((h,i)=>{
+   // links
+   if(i<hearths.length-1){const n=hearths[i+1];ctx.strokeStyle='#6e4c3a';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(h.x,h.y);ctx.lineTo(n.x,n.y);ctx.stroke();}
+  });
+  // Bellows
+  ctx.fillStyle='#394d59';ctx.fillRect(365,55,130,58);ctx.strokeStyle='#91a9b5';ctx.lineWidth=3;ctx.strokeRect(365,55,130,58);
+  ctx.fillStyle='#ffb347';ctx.font='bold 17px system-ui';ctx.textAlign='center';ctx.fillText('BELLOWS',430,90);
+  ctx.fillStyle=valveOpen?'#55e0ad':'#e66b52';ctx.beginPath();ctx.arc(430,125,9,0,Math.PI*2);ctx.fill();
+  hearths.forEach((h,i)=>{
+   const hot=Math.min(1,h.heat/100),r=31;
+   ctx.fillStyle='#25343d';ctx.beginPath();ctx.arc(h.x,h.y,r+9,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle=`rgb(${Math.round(90+165*hot)},${Math.round(42+55*hot)},${Math.round(25+10*hot)})`;ctx.beginPath();ctx.arc(h.x,h.y,r,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#ffcf8a';ctx.beginPath();ctx.arc(h.x,h.y,13+hot*7,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#fff';ctx.font='bold 16px system-ui';ctx.fillText(Math.round(h.heat)+'°',h.x,h.y+6);
+   ctx.font='12px system-ui';ctx.fillStyle='#dce7ed';ctx.fillText('HEARTH '+(i+1),h.x,h.y+57);
+   // target ring
+   ctx.strokeStyle=h.heat>=d.target?'#61e0b2':'#d6a34d';ctx.lineWidth=3;ctx.beginPath();ctx.arc(h.x,h.y,r+5,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,h.heat/d.target));ctx.stroke();
+  });
+  slag.forEach(s=>{ctx.fillStyle='#9aa3a8';ctx.beginPath();ctx.moveTo(s.x,s.y-16);ctx.lineTo(s.x+17,s.y+10);ctx.lineTo(s.x-17,s.y+10);ctx.closePath();ctx.fill();ctx.fillStyle='#e0e5e7';ctx.font='11px system-ui';ctx.fillText('SLAG',s.x,s.y+27);});
+  ctx.textAlign='left';ctx.fillStyle='#b8c8d1';ctx.font='13px system-ui';ctx.fillText(d.name+'  •  Target '+d.target+'°',18,22);
+  ctx.textAlign='right';ctx.fillText('Gravity: '+['DOWN','LEFT','UP','RIGHT'][gravity],842,22);
+  if(won||lost){ctx.fillStyle='#071018bb';ctx.fillRect(0,0,860,420);ctx.textAlign='center';ctx.fillStyle=won?'#8ff0c9':'#ff9a7e';ctx.font='bold 34px system-ui';ctx.fillText(won?'LEVEL CLEARED!':'FORGE COOLED',430,205);ctx.font='17px system-ui';ctx.fillStyle='#fff';ctx.fillText(won?(level===4?'All five levels complete':'Continue to the next level'):'Restart to try again',430,239);}
+ }
+ setup();
+})();
+</script>
+</body>
+</html>
