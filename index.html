@@ -168,7 +168,7 @@ if(level===4){
   }
  }
  $('compress').addEventListener('click',()=>{if(won||lost||pressure>=5)return;playSound('air'); pressure++;act();if(!won&&!lost)$('message').textContent='Air compressed. Pressure is '+pressure+'.';});
- $('valve').addEventListener('click',()=>{if(won||lost)return;valveOpen=!valveOpen;act();if(!won&&!lost)$('message').textContent=valveOpen?'Valve open. Fire the bellows when ready.':'Valve closed. You can build more pressure.';});
+ $('valve').addEventListener('click',()=>{if(won||lost)return;playSound('valve');valveOpen=!valveOpen;act();if(!won&&!lost)$('message').textContent=valveOpen?'Valve open. Fire the bellows when ready.':'Valve closed. You can build more pressure.';});
  $('fire').addEventListener('click',()=>{
   if(won||lost||!valveOpen||pressure<1)return;
   const d=levelDefs[level],power=d.blast+Math.max(0,pressure-1)*7;
