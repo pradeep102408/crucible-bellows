@@ -95,7 +95,7 @@ function playSound(type) {
   {name:'Crust Breaker',target:78,hearths:[{x:150,y:220,heat:25},{x:335,y:125,heat:18},{x:525,y:295,heat:18},{x:710,y:220,heat:25}],slag:[1,2],cool:4,blast:29,limit:30},
   {name:'Master Smelter',target:85,hearths:[{x:140,y:135,heat:20},{x:330,y:285,heat:18},{x:530,y:135,heat:18},{x:720,y:285,heat:20}],slag:[0,2],cool:4,blast:32,limit:34}
  ];
- let level=0,pressure=0,actions=0,valveOpen=false,gravity=0,hearths=[],slag=[],won=false,lost=false,completed=[];
+ let level=0,pressure=0,actions=0,valveOpen=false,gravity=0,hearths=[],slag=[],won=false,lost=false,completed=[],levelStars=[];
  const gravityNames=['↓ Down','← Left','↑ Up','→ Right'];
  function setup(){
   const d=levelDefs[level];pressure=0;actions=0;valveOpen=false;gravity=0;won=false;lost=false;
@@ -133,6 +133,7 @@ function playSound(type) {
   const d=levelDefs[level];
   if(hearths.every(h=>h.heat>=d.target)){
    won=true;completed.push(level);
+   levelStars[level] = actions <= d.limit * 0.7 ? 3 : actions <= d.limit ? 2 : 1;
    
 if(level===4){
  playSound('victory');
