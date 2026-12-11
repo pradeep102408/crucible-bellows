@@ -116,7 +116,17 @@ button:active{transform:translateY(1px)}button:disabled{opacity:.4;cursor:not-al
  $('restart').addEventListener('click',()=>{$('next').style.display='none';setup();});
  const next=document.createElement('button');next.id='next';next.className='green';next.textContent='Next Level →';next.style.display='none';next.style.marginTop='8px';next.style.width='100%';
  $('message').parentNode.appendChild(next);
- next.addEventListener('click',()=>{if(level<4){level++;setup();next.style.display='none';}});
+next.addEventListener('click',()=>{
+  if(level<4){
+    level++;
+    setup();
+  } else {
+    alert('🏆 CONGRATULATIONS! YOU WIN! All 5 Levels Completed!');
+    location.reload();
+  }
+  next.style.display='none';
+});
+
  function draw(){
   const d=levelDefs[level];ctx.clearRect(0,0,860,420);
   const bg=ctx.createLinearGradient(0,0,0,420);bg.addColorStop(0,'#1b2b36');bg.addColorStop(1,'#10171e');ctx.fillStyle=bg;ctx.fillRect(0,0,860,420);
