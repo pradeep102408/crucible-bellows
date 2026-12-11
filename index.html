@@ -108,6 +108,7 @@ function playSound(type) {
   update();draw();
  }
  function update(){
+  $('totalStars').textContent = levelStars.reduce((sum, stars) => sum + (stars || 0), 0);
   $('levelNum').textContent=(level+1)+' / 5';$('pressure').textContent=pressure;
   $('actions').textContent=(actions%5)+' / 5';$('gravity').textContent=gravityNames[gravity];
   $('valve').textContent=valveOpen?'🔒 Close Valve':'🔓 Open Valve';
