@@ -53,8 +53,9 @@ button:active{transform:translateY(1px)}button:disabled{opacity:.4;cursor:not-al
  
 // GAME SOUND EFFECTS
 let audioContext;
-
+let soundEnabled = true;
 function playSound(type) {
+ if (!soundEnabled) return;
   audioContext = audioContext || new (window.AudioContext || window.webkitAudioContext)();
 
   if (audioContext.state === 'suspended') {
