@@ -134,6 +134,7 @@ function playSound(type) {
    won=true;completed.push(level);
    
 if(level===4){
+ playSound('victory');
   document.body.insertAdjacentHTML('beforeend',`
     <div id="victoryScreen" style="
       position:fixed;inset:0;z-index:99999;
