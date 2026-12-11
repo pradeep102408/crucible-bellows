@@ -180,6 +180,11 @@ if(level===4){
   if(!won&&!lost)$('message').textContent='Bellows fired! Each linked hearth gained heat.';
  });
  $('restart').addEventListener('click',()=>{playSound('restart');setup();});
+ document.getElementById('soundToggle').addEventListener('click',()=>{
+  soundEnabled = !soundEnabled;
+  document.getElementById('soundToggle').textContent =
+    soundEnabled ? '🔊 SOUND: ON' : '🔇 SOUND: OFF';
+});
  const next=document.createElement('button');next.id='next';next.className='green';next.textContent='Next Level →';next.style.display='none';next.style.marginTop='8px';next.style.width='100%';
  $('message').parentNode.appendChild(next);
 next.addEventListener('click',()=>{
